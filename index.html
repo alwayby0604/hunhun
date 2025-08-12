@@ -11,7 +11,7 @@
         - Gemini Info: (Report Info: Food name) -> (Goal: Provide extra context/fun) -> (Presentation: Text block within the result modal) -> (Interaction: "Learn More" button triggers API call) -> (Justification: Integrates AI-generated content as an optional, value-add feature without cluttering the main interface.) -> (Library/Method: Fetch API.)
       - CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
     -->
-    <meta charset="UTF-9">
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>오늘 뭐 먹지? 점심 메뉴 룰렛</title>
 
@@ -31,7 +31,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- FIX: Added chartjs-plugin-datalabels for displaying text on the chart -->
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     
@@ -93,7 +92,6 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            // FIX: Register the datalabels plugin globally
             Chart.register(ChartDataLabels);
 
             const rouletteCanvas = document.getElementById('roulette-canvas');
@@ -114,6 +112,8 @@
             };
             let currentWinningMenu = '';
             let rouletteChart;
+            // FIX: Use a proxy object for GSAP animation to ensure stability
+            let rotationProxy = { angle: 0 };
 
             const createRoulette = () => {
                 if (rouletteChart) {
@@ -148,7 +148,7 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        animation: { animateRotate: false, animateScale: true },
+                        animation: { animateRotate: false, animateScale: false },
                         plugins: {
                             legend: { display: false },
                             tooltip: { enabled: false },
@@ -244,19 +244,19 @@
                 const winningIndex = Math.floor(Math.random() * menuData.items.length);
                 currentWinningMenu = menuData.items[winningIndex];
                 
-                const currentRotation = rouletteChart.options.rotation || 0;
+                // FIX: Correct and robust rotation calculation
                 const sliceAngle = 360 / menuData.items.length;
-                const targetAngle = 360 - (winningIndex * sliceAngle) - (sliceAngle / 2);
-                const randomSpins = (Math.floor(Math.random() * 4) + 5) * 360;
+                const targetAngle = 270 - (winningIndex * sliceAngle) - (sliceAngle / 2);
+                const randomSpins = (Math.floor(Math.random() * 5) + 8) * 360;
+                const finalRotation = randomSpins + targetAngle;
 
-                const finalRotation = currentRotation + randomSpins + targetAngle;
-
-                gsap.to(rouletteChart.options, {
-                    rotation: finalRotation,
-                    duration: 7,
+                gsap.to(rotationProxy, {
+                    angle: finalRotation,
+                    duration: 8,
                     ease: "power3.out",
                     onUpdate: () => {
-                        rouletteChart.update();
+                        rouletteChart.options.rotation = rotationProxy.angle;
+                        rouletteChart.update('none');
                     },
                     onComplete: () => {
                         fullscreenResultText.textContent = currentWinningMenu;
