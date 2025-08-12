@@ -35,6 +35,7 @@
             gap: 25px;
             padding: 20px;
             width: 100%;
+            z-index: 1;
         }
 
         h1 {
@@ -100,50 +101,63 @@
             box-shadow: none;
         }
 
-        /* 결과 팝업창 */
-        .result-container {
+        /* 전체 화면 결과 표시 */
+        #fullscreen-result {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0, 0, 0, 0.75);
+            background-color: rgba(0, 0, 0, 0.85);
             display: flex;
             justify-content: center;
             align-items: center;
             z-index: 100;
             opacity: 0;
             visibility: hidden;
-            transition: opacity 0.3s, visibility 0.3s;
+            transition: opacity 0.5s ease-in-out;
         }
 
-        .result-container:not(.hidden) {
-            opacity: 1;
+        #fullscreen-result.hidden {
+            visibility: hidden;
+            opacity: 0;
+        }
+
+        #fullscreen-result:not(.hidden) {
             visibility: visible;
+            opacity: 1;
         }
 
-        .result-content {
-            background: white;
-            padding: 30px 40px;
-            border-radius: 20px;
+        .fullscreen-result-content {
             text-align: center;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-            transform: scale(0.7);
-            transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            color: white;
+            animation: fadeInResult 0.8s ease-out forwards;
+        }
+        
+        @keyframes fadeInResult {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
-        .result-container:not(.hidden) .result-content {
-            transform: scale(1);
+        .fullscreen-result-content p {
+            font-size: 2em;
+            margin: 0;
         }
 
-        #result-text {
-            font-size: 28px;
-            font-weight: bold;
-            margin: 0 0 25px 0;
-            line-height: 1.5;
+        #fullscreen-result-text {
+            font-size: 4.5em;
+            margin: 10px 0 30px 0;
+            color: #ffc107;
+            text-shadow: 0 0 10px #ffc107, 0 0 20px rgba(255, 193, 7, 0.7);
         }
 
-        #close-result {
+        #spin-again-btn {
             padding: 12px 25px;
             font-family: 'Jua', sans-serif;
             font-size: 18px;
@@ -241,7 +255,6 @@
         </div>
         <button id="spin-button">룰렛 돌리기!</button>
         
-        <!-- 메뉴 관리 섹션 -->
         <div class="menu-management">
             <h2>메뉴 관리 📝</h2>
             <form id="add-menu-form">
@@ -252,11 +265,12 @@
         </div>
     </div>
 
-    <!-- 결과 표시용 팝업 -->
-    <div id="result-container" class="hidden">
-        <div class="result-content">
-            <p id="result-text"></p>
-            <button id="close-result">다시 돌리기</button>
+    <!-- 전체 화면 결과 표시 -->
+    <div id="fullscreen-result" class="hidden">
+        <div class="fullscreen-result-content">
+            <p>오늘의 메뉴는...</p>
+            <h2 id="fullscreen-result-text"></h2>
+            <button id="spin-again-btn">다시 돌리기</button>
         </div>
     </div>
 
@@ -266,14 +280,13 @@
             const canvas = document.getElementById('roulette-canvas');
             const ctx = canvas.getContext('2d');
             const spinButton = document.getElementById('spin-button');
-            const resultContainer = document.getElementById('result-container');
-            const resultText = document.getElementById('result-text');
-            const closeResultButton = document.getElementById('close-result');
+            const fullscreenResult = document.getElementById('fullscreen-result');
+            const fullscreenResultText = document.getElementById('fullscreen-result-text');
+            const spinAgainBtn = document.getElementById('spin-again-btn');
             const addMenuForm = document.getElementById('add-menu-form');
             const newMenuInput = document.getElementById('new-menu-input');
             const menuList = document.getElementById('menu-list');
 
-            // --- 메뉴 및 색상 설정 ---
             let menuItems = ["피자 🍕", "치킨 🍗", "떡볶이 🌶️", "햄버거 🍔", "파스타 🍝", "초밥 🍣", "김치찌개 🥘", "돈까스 🍛"];
             let colors = ["#ffc107", "#ff9800", "#f44336", "#e91e63", "#9c27b0", "#673ab7", "#3f51b5", "#2196f3"];
 
@@ -281,7 +294,6 @@
             const centerY = canvas.height / 2;
             const radius = canvas.width / 2 - 5;
 
-            // 룰렛 그리기 함수
             function drawRoulette() {
                 if(menuItems.length === 0) {
                     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -328,7 +340,6 @@
                 });
             }
             
-            // 메뉴 목록 렌더링 함수
             function renderMenuItems() {
                 menuList.innerHTML = '';
                 menuItems.forEach((item, index) => {
@@ -350,20 +361,18 @@
                 });
             }
 
-            // 메뉴 추가 이벤트
             addMenuForm.addEventListener('submit', (e) => {
                 e.preventDefault();
                 const newMenu = newMenuInput.value.trim();
                 if (newMenu) {
                     menuItems.push(newMenu);
-                    colors.push(`hsl(${Math.random() * 360}, 70%, 60%)`); // 랜덤 색상 추가
+                    colors.push(`hsl(${Math.random() * 360}, 70%, 60%)`);
                     newMenuInput.value = '';
                     renderMenuItems();
                     drawRoulette();
                 }
             });
 
-            // 폭죽 효과 함수
             function popFireworks() {
                 let duration = 2 * 1000;
                 let animationEnd = Date.now() + duration;
@@ -380,7 +389,6 @@
                 }, 250);
             }
 
-            // 룰렛 돌리기 함수
             function spin() {
                 if (spinButton.disabled) return;
                 spinButton.disabled = true;
@@ -395,23 +403,21 @@
                     duration: 7,
                     ease: "power3.out",
                     onComplete: () => {
+                        fullscreenResultText.textContent = menuItems[winningIndex];
+                        fullscreenResult.classList.remove('hidden');
                         popFireworks();
-                        resultText.innerHTML = `오늘의 메뉴는...<br><strong>${menuItems[winningIndex]}</strong>`;
-                        resultContainer.classList.remove('hidden');
                     }
                 });
             }
 
-            // 이벤트 리스너 설정
             spinButton.addEventListener('click', spin);
-            closeResultButton.addEventListener('click', () => {
-                resultContainer.classList.add('hidden');
+            spinAgainBtn.addEventListener('click', () => {
+                fullscreenResult.classList.add('hidden');
                 if (menuItems.length > 0) {
                     spinButton.disabled = false;
                 }
             });
 
-            // 초기화
             renderMenuItems();
             drawRoulette();
         });
